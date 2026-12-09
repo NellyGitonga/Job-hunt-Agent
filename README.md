@@ -25,7 +25,7 @@ curl -fsSL https://claude.ai/install.sh | bash
 
 # Put this folder in your Claude skills folder, named job_hunt
 #   macOS/Linux: ~/.claude/skills/job_hunt      Windows: C:\Users\<you>\.claude\skills\job_hunt
-git clone https://github.com/NellyGitonga/Job-agent.git ~/.claude/skills/job_hunt
+git clone https://github.com/NellyGitonga/Job-hunt-Agent.git ~/.claude/skills/job_hunt
 
 # To read CV PDFs, and to write the Excel tracker
 python3 -m pip install --user pypdf openpyxl
