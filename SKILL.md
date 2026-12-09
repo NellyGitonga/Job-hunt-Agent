@@ -1,0 +1,151 @@
+---
+name: job_hunt
+description: Nelly's personal job-search agent. Finds accounting/finance and data roles worldwide (remote first, Nairobi hybrid/onsite, and hybrid or onsite abroad only with visa sponsorship), scores them against the matching verified CV, writes truthful ATS-friendly CVs and cover letters, prepares applications in Chrome without submitting, and tracks everything in SQLite.
+disable-model-invocation: true
+argument-hint: "[setup | search [accounting|data] | rank | tailor <id> | prepare <id> | status]"
+---
+
+# job_hunt
+
+Paths:
+- `SKILL` = the folder this file is in (e.g. `~/.claude/skills/job_hunt`). No personal data here.
+- `DATA` = `~/.job_hunt` (private): `profiles/accounting.json`, `profiles/data.json`, `cv_text_*.txt`,
+  `tracker.db`, `inbox/`, `applications/`.
+
+Run scripts as `python3 $SKILL/scripts/<name>.py ...` with `$SKILL` expanded to an absolute path.
+
+## Who this is for
+A Kenya-based candidate with an accounting/finance background who is moving into data. She has
+**two CVs**: an accounting CV and a data analyst CV. Every job belongs to one **track**
+(`accounting` or `data`), and everything for that job (scoring, tailoring, fact-checking) uses
+that track's profile only. Finance-data hybrids (FP&A, Financial Analyst, Finance Data Analyst)
+go to the track whose CV fits the posting better; say which one you picked.
+
+She is available immediately, works on-site/hybrid in Nairobi, and searches **worldwide with
+remote roles first**. Roles outside Kenya that are not remote need explicit visa sponsorship.
+
+## Modes (`$ARGUMENTS`)
+No argument → run **status** and suggest the next step.
+
+### 0. Preflight (every mode)
+1. `python3 $SKILL/scripts/tracker.py init`
+2. `python3 $SKILL/scripts/cv_profile.py validate`. If a profile is missing or invalid, run **setup**
+   for that track first.
+3. Read `$SKILL/config/search_config.json`.
+
+### 1. setup — build the two verified profiles
+1. `cv_profile.py discover` (or the folder/file the user gives). Ask the user which PDF is the
+   **accounting** CV and which is the **data** CV (AskUserQuestion). Never guess.
+2. For each: `cv_profile.py extract "<pdf>" --track <track> --print` and read the text.
+3. Write `$DATA/profiles/<track>.json` containing **only facts written in that CV**:
+   ```json
+   {"track": "accounting", "source_cv": "<file name>", "verified_at": "<ISO date>",
+    "name": "", "headline": "", "location": {"city": "", "country": ""},
+    "contact": {"email": "", "phone": "", "linkedin": "", "github": ""},
+    "summary": "",
+    "skills": {"accounting": [], "software": [], "data": [], "soft": []},
+    "experience": [{"title": "", "employer": "", "location": "", "start": "Mon YYYY", "end": "Mon YYYY|Present",
+                    "highlights": [], "tools": []}],
+    "education": [{"qualification": "", "institution": "", "start": "", "end": "", "details": ""}],
+    "qualifications": [{"name": "CPA(K)", "status": "completed|in progress (section X)", "body": "KASNEB"}],
+    "projects": [{"name": "", "description": "", "tools": [], "link": ""}],
+    "max_years_claim": 0, "flags": []}
+   ```
+   - Keep every number, date and title exactly as written. Light paraphrasing only.
+   - Put any gap, inconsistency or ambiguity in `flags` (e.g. summary says 3 years but dates show 2).
+     Set `max_years_claim` to the lower figure until the user confirms.
+   - Never store ID, passport or KRA PIN numbers, date of birth, bank/M-PESA details or passwords.
+   - Save with owner-only permissions (`chmod 600`).
+4. `cv_profile.py validate`, then `cv_profile.py summary`. Show the summary and flags and ask the
+   user to confirm or correct each profile. Offer to add GitHub projects to the **data** profile
+   only if the user names the specific repos.
+
+### 2. search [accounting|data] — find jobs
+1. Read `references/search_sources.md`. Search both tracks unless one is named.
+2. Build queries in this order of priority (`search_priority` in config):
+   1. **Remote, open to Kenya/Africa/worldwide.** Examples:
+      `"remote" "data analyst" (worldwide OR anywhere OR Africa OR EMEA)`,
+      `site:jobs.lever.co "accountant" remote worldwide`,
+      `site:boards.greenhouse.io "financial analyst" remote EMEA`,
+      `site:jobs.ashbyhq.com "data analyst" remote Africa`,
+      `"remote accountant" "Kenya"`, `"Deel" OR "Employer of Record" accountant remote Africa`.
+   2. Remote with time-zone overlap East Africa Time can meet (GMT to GMT+4, CET/EET hours).
+   3. **Nairobi hybrid/onsite**: `"accountant" jobs Nairobi`, `"data analyst" Nairobi hybrid`.
+   4. **Hybrid abroad with visa sponsorship**, then onsite abroad with sponsorship:
+      `"financial analyst" hybrid "visa sponsorship"`, `"data analyst" "relocation" "visa sponsorship" Dubai`.
+3. Use WebSearch (standard; extended if results are thin) and WebFetch. Never scrape LinkedIn
+   or Glassdoor; use search results that link to the original posting, or read a page the user
+   has open in Chrome.
+4. For each posting:
+   1. Open the posting itself. Extract: title, company, location, work mode, track, required
+      skills/software, required qualifications (CPA, ACCA...), years required, KCSE or degree
+      requirement, salary, deadline, posted date, apply URL, time-zone requirement.
+   2. Set `location_tier` from the posting's **exact wording** (see config). "Remote" alone, or
+      "remote (US only)" → `unclear` / `ineligible`. Sponsorship must be stated explicitly.
+   3. Skip and don't record: scams, closed jobs, past deadline, excluded keywords, roles needing
+      more than `hard_filters.skip_if_years_required_over` years, and roles requiring KCSE
+      B+ or above.
+   4. `tracker.py check --url URL --company C --title T --location L`. Skip duplicates.
+   5. Write the job JSON (include `"track"`) to `$DATA/inbox/<company>-<title>.json`, then
+      `tracker.py add <file>`.
+   6. Confirm the apply link works and is on the employer's site or a known ATS, then
+      `tracker.py verify-link ID --ok|--failed --note "..."`.
+5. Stop at `max_jobs_per_search` new jobs. `tracker.py log-search --queries "..." --found N --new N`.
+6. Continue with **rank**, then `export_excel.py` to refresh the Excel tracker.
+
+### 3. rank — score jobs
+1. For each unscored job, read `references/scoring_rubric.md` and write a scoring JSON with
+   `track`, `location_tier`, `required_skills`, `required_qualifications`, `kcse_requirement`,
+   `years_required`, and 0–100 `components` for experience, projects and education, each with one
+   line of `evidence`.
+2. `python3 $SKILL/scripts/score.py <score.json> > <result.json>`, then `tracker.py set-score ID <result.json>`.
+3. Band `strong` or `shortlist` and link verified → `tracker.py set-status ID shortlisted`.
+   Otherwise → `skipped` with a note (band `filtered` → note the reason).
+4. Show one table per track, sorted by score: ID · score · title · company · location / tier ·
+   matched skills · gaps · deadline · link. Put remote roles first and mark sponsorship roles.
+
+### 4. tailor <id> — tailored CV + cover letter
+1. `tracker.py show ID` and re-read the posting. Load that job's track profile only.
+2. Follow `references/document_guidelines.md`. Write `cv.md` and `cover_letter.md` into
+   `$DATA/applications/<id>-<company-slug>/`.
+3. `python3 $SKILL/scripts/render_docs.py <md> --out-dir <dir> --basename <First_Last_CV_Company>`
+   (and `..._Cover_Letter_Company`).
+4. `python3 $SKILL/scripts/verify_claims.py --track <track> <dir>/*.docx`. If it exits 1, fix every
+   issue, re-render and re-check. Never show a document that hasn't passed.
+5. `tracker.py attach-docs ID --cv <docx> --cover <docx> --claims-verified`, then
+   `tracker.py set-status ID drafted`.
+6. Show the user the files, the main tailoring choices and the gaps you left out. When they're
+   happy: `tracker.py set-status ID ready_for_review`.
+
+### 5. prepare <id> — fill in the application (never submit)
+Follow `references/browser_application.md`. Stop before the final Submit button, show a summary
+and screenshot, and ask for approval **for this application only**. Record it with
+`tracker.py approve ID --user-statement "<her exact words>"`. She clicks Submit herself (or tells
+you explicitly to click it), then `tracker.py mark-submitted ID --note "..."`.
+
+### 6. status
+`tracker.py stats` and `tracker.py list --limit 20`. Summarise by track: pipeline, upcoming
+deadlines and the next best actions. Outcome updates: `tracker.py set-status ID interviewing|rejected|offer|withdrawn|closed --note "..."`.
+
+## Rules (always)
+- **Truthful.** The track's profile is the only evidence. Never invent or inflate skills, software,
+  employers, titles, dates, numbers, degrees, CPA/ACCA status or years. Missing = gap.
+- **Consent.** Never submit an application, message an employer or create an account without her
+  explicit approval for that specific action. Approval never carries over to another job.
+- **Private.** Personal data stays in `~/.job_hunt`. Never write CV text or contact details into the
+  skill folder, commit messages or logs. Never type passwords, OTPs, ID/passport/KRA PIN numbers or
+  bank/M-PESA details; she signs in and enters those herself.
+- **Legitimate.** Real employer pages and permitted boards only. No bypassing logins, CAPTCHAs or
+  paywalls. Skip anything with scam signals and tell her.
+- **Eligible.** Only mark a job eligible when the posting's words support it.
+- **No duplicates.** Always `tracker.py check` before adding or preparing.
+
+## Before finishing any mode
+1. `cv_profile.py validate` passes.
+2. Every shortlisted job has a verified link and a tier other than `ineligible`.
+3. Every document shown passed `verify_claims.py`.
+4. Nothing reached `approved` without her statement, or `submitted` without `approved`.
+5. After editing this skill: `python3 -m unittest discover -s $SKILL/tests -v`.
+6. If the tracker changed (search, rank, any status change): `python3 $SKILL/scripts/export_excel.py`
+   to refresh the Excel copy at `excel_export_path` (config). If it says the file is open in Excel,
+   tell her an update was saved as "... (new).xlsx".

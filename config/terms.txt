@@ -1,0 +1,130 @@
+# Words the fact-checker watches for. If one appears in a generated CV or cover letter,
+# it MUST be backed by your verified profile. One per line, case-insensitive. Add freely.
+
+# --- Accounting software & systems
+quickbooks
+sage
+sap
+xero
+tally
+pastel
+dynamics
+oracle
+netsuite
+odoo
+zoho books
+acumatica
+kra itax
+etims
+hyperion
+# --- Accounting & finance areas
+ifrs
+gaap
+us gaap
+ipsas
+ifrs 9
+ifrs 16
+ifrs 17
+external audit
+internal audit
+statutory audit
+tax compliance
+vat
+paye
+wht
+corporation tax
+transfer pricing
+payroll
+accounts payable
+accounts receivable
+reconciliations
+general ledger
+month-end close
+financial statements
+consolidation
+budgeting
+variance analysis
+cash flow forecasting
+treasury
+fixed assets
+inventory accounting
+cost accounting
+management accounts
+fp&a
+financial modelling
+financial modeling
+valuation
+credit analysis
+risk management
+# --- Qualifications
+cpa
+acca
+cima
+cfa
+cia
+cisa
+icpak
+chartered accountant
+mba
+msc
+bachelor
+bcom
+b.com
+master
+phd
+pmp
+# --- Data tools
+excel
+vba
+power query
+power pivot
+pivot tables
+vlookup
+xlookup
+sheets
+power bi
+dax
+tableau
+looker
+looker studio
+qlik
+metabase
+python
+pandas
+numpy
+matplotlib
+seaborn
+plotly
+scikit-learn
+r
+sql
+mysql
+postgresql
+sql server
+sqlite
+oracle sql
+bigquery
+snowflake
+redshift
+databricks
+spark
+dbt
+airflow
+etl
+aws
+azure
+gcp
+git
+github
+jupyter
+statistics
+regression
+forecasting
+ml
+nlp
+llms
+prompt engineering
+a/b testing
+data visualization
+data cleaning
+dashboards
