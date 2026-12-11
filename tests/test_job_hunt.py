@@ -107,7 +107,7 @@ class TestTracker(unittest.TestCase):
         with self.assertRaises(SystemExit):  # can't shortlist before link is verified
             tracker.transition(con, jid, "shortlisted")
         con.execute("UPDATE jobs SET link_verified=1 WHERE id=?", (jid,))
-        for s in ("shortlisted", "drafted", "ready_for_review"):
+        for s in ("shortlisted", "drafted", "ready_for_review", "awaiting_approval"):
             tracker.transition(con, jid, s)
         with self.assertRaises(SystemExit):  # approval must use 'approve' with a statement
             tracker.transition(con, jid, "approved")

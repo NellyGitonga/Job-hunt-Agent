@@ -13,9 +13,9 @@ Built by Nelly Gitonga · [github.com/NellyGitonga](https://github.com/NellyGito
 | Search | Only jobs **published in the last 21 days**, in six categories: accounting & finance; data analytics & BI; specialized data roles (judged on duties, not titles); international remote; visa-sponsored & relocation (all regions; confirmed / possible / none); hourly, freelance & contract (with rates). Undated jobs are flagged UNVERIFIED. Scams, closed jobs, accounting internships and duplicates are dropped. |
 | Score | 0–100: technical skills 30%, experience 25%, qualifications 20%, projects 10%, education 10%, location 5%. Bands: strong 85+, good 70–84, stretch 50–69, low under 50. Hard filters skip roles needing KCSE B+ and above or more than 5 years. |
 | Tailor | ATS-friendly CV and cover letter (Word, PDF, TXT), checked by `verify_claims.py`, which blocks any skill, number, year count or employer that isn't in my CV. |
-| Prepare | Fills the form in Chrome and stops before Submit. My approval is recorded in the tracker. |
+| Prepare | Opens the employer's portal, fills the form from my verified profile, uploads the tailored CV/cover letter, answers screening questions (written answers fact-checked and flagged for review), lists missing items, and **stops before Submit**. Nothing is submitted without my explicit yes for that specific job; LinkedIn Easy Apply is handed to me as a ready copy sheet. |
 | Maintain | `maintain.py` closes vacancies first published over 21 days ago, past their deadline or removed by the employer, re-checks links ('last verified'), and never touches jobs you applied to. |
-| Track | SQLite database with an enforced status flow: discovered → shortlisted → drafted → ready_for_review → approved → submitted → interviewing / offer / rejected. After every search it is also exported to an Excel workbook (`excel_export_path`). |
+| Track | SQLite database with an enforced status flow: New opportunity → Shortlisted → Application in progress → Awaiting my approval → Approved and submitted (with the date) → Interview stage / Offer received / Rejected. After every search it is also exported to an Excel workbook (`excel_export_path`). |
 
 ## Install
 You need **Claude Code** (Claude subscription or API key), **Python 3.9+** and **Git**.

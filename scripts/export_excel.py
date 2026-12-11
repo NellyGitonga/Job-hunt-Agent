@@ -5,7 +5,7 @@
 
 Default output: `excel_export_path` in config/search_config.json (else ~/.job_hunt/job_tracker.xlsx).
 Run maintain.py first: the workbook shows only ACTIVE vacancies (discovered, shortlisted, drafted,
-ready_for_review) and every job she has APPLIED to. Skipped and closed jobs stay in the tracker
+ready_for_review, awaiting_approval) and every job she has APPLIED to. Skipped and closed jobs stay in the tracker
 database (so they are never re-added) but are left out of the workbook.
 Anything typed in the yellow "My notes" column is carried over between exports (matched by ID).
 If the file is open in Excel, the update is saved next to it as "<name> (new).xlsx" instead.
@@ -39,9 +39,16 @@ BODY_FONT = Font(name=FONT, size=10)
 LINK_FONT = Font(name=FONT, size=10, color="0563C1", underline="single")
 THIN = Border(bottom=Side(style="thin", color="D9D9D9"))
 
-ACTIVE = ("discovered", "shortlisted", "drafted", "ready_for_review")
+ACTIVE = ("discovered", "shortlisted", "drafted", "ready_for_review", "awaiting_approval")
 APPLIED = ("approved", "submitted", "interviewing", "offer", "rejected")
-STATUS_ORDER = ["offer", "interviewing", "submitted", "approved", "ready_for_review", "drafted",
+STATUS_LABEL = {  # her application stages
+    "discovered": "New opportunity", "shortlisted": "Shortlisted",
+    "drafted": "Application in progress", "ready_for_review": "Application in progress",
+    "awaiting_approval": "Awaiting my approval", "approved": "Approved - submitting",
+    "submitted": "Approved and submitted", "rejected": "Rejected",
+    "interviewing": "Interview stage", "offer": "Offer received",
+}
+STATUS_ORDER = ["offer", "interviewing", "awaiting_approval", "approved", "submitted", "ready_for_review", "drafted",
                 "shortlisted", "discovered", "rejected"]
 SHEETS = {  # category key -> sheet name (Excel limit: 31 characters)
     "accounting": "Accounting and Finance",
@@ -57,7 +64,7 @@ COLUMNS = [  # header, width
     ("ID", 6), ("Title", 34), ("Employer", 28), ("Country / city", 24), ("Work arrangement", 14),
     ("Engagement", 14), ("Posted", 12), ("Days since posted", 9), ("Posting date check", 11),
     ("Last verified", 12), ("Deadline", 12), ("Salary / rate", 24), ("Experience required", 12),
-    ("Sponsorship", 14), ("Match score", 8), ("Band", 9), ("Status", 14), ("CV to use", 10),
+    ("Sponsorship", 14), ("Match score", 8), ("Band", 9), ("Status", 18), ("Submitted on", 12), ("CV to use", 10),
     ("Apply link", 13), ("Skill gaps", 26), ("Notes (from search)", 45), ("My notes", 40),
 ]
 COL = {h: i + 1 for i, (h, _) in enumerate(COLUMNS)}
@@ -181,7 +188,8 @@ def write_sheet(ws, rows: list[dict], notes: dict[int, str]) -> None:
             "Last verified": j["_verified"], "Deadline": as_date(j["deadline"]) or "not stated",
             "Salary / rate": pay(j, det) or "not stated", "Experience required": experience(det),
             "Sponsorship": det.get("sponsorship_status") or ("n/a" if category(j, det) != "visa_relocation" else "not stated"),
-            "Match score": j["score"], "Band": j["band"], "Status": j["status"].replace("_", " "),
+            "Match score": j["score"], "Band": j["band"], "Status": STATUS_LABEL.get(j["status"], j["status"]),
+            "Submitted on": as_date(j["submitted_at"]),  # only set after a real submission
             "CV to use": j["track"].capitalize(), "Apply link": "Open posting" if j["apply_url"] else None,
             "Skill gaps": ", ".join(sj.get("missing_skills", []) + sj.get("filters", [])),
             "Notes (from search)": det.get("notes"), "My notes": notes.get(j["id"]),
@@ -237,7 +245,7 @@ def build(jobs: list[dict], notes: dict[int, str]) -> Workbook:
         cell = summary.cell(row=5, column=c, value=h)
         cell.font, cell.fill = HEAD_FONT, HEAD_FILL
     st = get_column_letter(COL["Status"])
-    applied_terms = ["approved", "submitted", "interviewing", "offer", "rejected"]
+    applied_terms = ["Approved - submitting", "Approved and submitted", "Interview stage", "Offer received", "Rejected"]
     for i, name in enumerate(SHEETS.values(), 6):
         ref = f"'{name}'!${st}:${st}"
         summary.cell(row=i, column=1, value=name).font = BODY_FONT
@@ -251,7 +259,17 @@ def build(jobs: list[dict], notes: dict[int, str]) -> Workbook:
         cell = summary[f"{c}{tot}"]
         cell.value, cell.font = f"=SUM({c}6:{c}{tot - 1})", Font(name=FONT, bold=True)
 
+    # Application pipeline by stage (across all category sheets)
     row = tot + 2
+    for c, h in enumerate(["Application stage", "Jobs"], 1):
+        cell = summary.cell(row=row, column=c, value=h)
+        cell.font, cell.fill = HEAD_FONT, HEAD_FILL
+    stages = list(dict.fromkeys(STATUS_LABEL.values()))
+    for k, label in enumerate(stages, row + 1):
+        summary.cell(row=k, column=1, value=label).font = BODY_FONT
+        f = "+".join(f'COUNTIF(\'{n}\'!${st}:${st},"{label}")' for n in SHEETS.values())
+        summary.cell(row=k, column=2, value=f"={f}").font = BODY_FONT
+    row = row + len(stages) + 2
     summary.cell(row=row, column=1, value="Upcoming deadlines (open jobs)").font = Font(name=FONT, bold=True)
     today = date.today()
     upcoming = sorted((j for j in jobs if j["status"] in ACTIVE and isinstance(as_date(j["deadline"]), date)

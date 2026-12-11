@@ -3,8 +3,9 @@
 
     python3 maintain.py [--recheck-links] [--dry-run]
 
-- Closes active vacancies (discovered / shortlisted / drafted / ready_for_review) that were first
-  published more than `recency.retain_days` days ago (21 by default), or whose deadline has passed.
+- Closes open vacancies (discovered / shortlisted) first published more than `recency.retain_days`
+  days ago (21 by default). Any active job (incl. an application in progress) whose deadline has
+  passed is closed too.
   If the original posting date can't be read, the date the job was added is used instead.
 - Never touches jobs she has applied to (approved, submitted, interviewing, offer, rejected).
 - --recheck-links: re-opens every active job's apply link. A working link updates
@@ -25,7 +26,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import load_config, private_path  # noqa: E402
 
-ACTIVE = ("discovered", "shortlisted", "drafted", "ready_for_review")
+ACTIVE = ("discovered", "shortlisted", "drafted", "ready_for_review", "awaiting_approval")
+IN_PROGRESS = ("drafted", "ready_for_review", "awaiting_approval")  # not closed for age, only for deadline
 APPLIED = ("approved", "submitted", "interviewing", "offer", "rejected")
 
 
@@ -67,7 +69,7 @@ def maintain(con, today: date, retain_days: int, recheck: bool, dry: bool) -> di
     for j in rows:
         posted = parse_day(j["posted"]) or parse_day(j["created_at"])
         deadline = parse_day(j["deadline"])
-        if posted and (today - posted).days > retain_days:
+        if posted and (today - posted).days > retain_days and j["status"] not in IN_PROGRESS:
             close(con, j["id"], j["status"], f"auto: first published {posted} (over {retain_days} days)", dry)
             counts["too_old"] += 1
             continue

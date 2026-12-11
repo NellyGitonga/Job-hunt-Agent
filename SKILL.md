@@ -167,11 +167,21 @@ window, say so.
 6. Show the user the files, the main tailoring choices and the gaps you left out. When they're
    happy: `tracker.py set-status ID ready_for_review`.
 
-### 5. prepare <id> — fill in the application (never submit)
-Follow `references/browser_application.md`. Stop before the final Submit button, show a summary
-and screenshot, and ask for approval **for this application only**. Record it with
-`tracker.py approve ID --user-statement "<her exact words>"`. She clicks Submit herself (or tells
-you explicitly to click it), then `tracker.py mark-submitted ID --note "..."`.
+### 5. prepare <id> — complete the application (never submit)
+Follow `references/browser_application.md`:
+1. Re-read the full posting and confirm the fit and the CV track (tailor first if not `ready_for_review`).
+2. Open the employer's portal (LinkedIn Easy Apply: prepare a copy sheet; she clicks through herself
+   unless she has accepted the account risk). Fill fields from the profile, upload the tailored
+   documents, answer screening questions from verified facts, draft written answers (fact-checked,
+   marked NEEDS YOUR REVIEW), and list every missing item.
+3. Stop before Submit → `tracker.py set-status ID awaiting_approval`. Present: title, employer, link,
+   every field, attachments, screenshot, flagged answers, missing items, and **"Ready for submission.
+   NOT submitted."**
+4. Changes → fix, re-check, present again. Clear yes **for this job** → `tracker.py approve ID
+   --user-statement "<her exact words>"`. She clicks Submit (or tells you to), then
+   `tracker.py mark-submitted ID --note "<confirmation>"` (this records the submission date).
+Excel shows her stages: New opportunity → Shortlisted → Application in progress → Awaiting my
+approval → Approved and submitted → Interview stage / Offer received / Rejected.
 
 ### 6. status
 `tracker.py stats` and `tracker.py list --limit 20`. Summarise by track: pipeline, upcoming
@@ -181,7 +191,8 @@ deadlines and the next best actions. Outcome updates: `tracker.py set-status ID 
 - **Truthful.** The track's profile is the only evidence. Never invent or inflate skills, software,
   employers, titles, dates, numbers, degrees, CPA/ACCA status or years. Missing = gap.
 - **Consent.** Never submit an application, message an employer or create an account without her
-  explicit approval for that specific action. Approval never carries over to another job.
+  explicit approval for that specific action. Approval never carries over to another job. Approval
+  to search, tailor, prepare or fill in forms is **not** approval to submit.
 - **Private.** Personal data stays in `~/.job_hunt`. Never write CV text or contact details into the
   skill folder, commit messages or logs. Never type passwords, OTPs, ID/passport/KRA PIN numbers or
   bank/M-PESA details; she signs in and enters those herself.

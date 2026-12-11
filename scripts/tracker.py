@@ -8,15 +8,16 @@ Status flow (enforced):
   discovered -> shortlisted | skipped | closed
   shortlisted -> drafted | skipped | closed
   drafted -> ready_for_review | skipped | closed
-  ready_for_review -> approved | drafted | skipped | closed
-  approved -> submitted | ready_for_review | withdrawn | closed
+  ready_for_review -> awaiting_approval | drafted | skipped | closed
+  awaiting_approval -> approved (via 'approve' only) | drafted | ready_for_review | skipped | closed
+  approved -> submitted | awaiting_approval | withdrawn | closed
   submitted -> interviewing | rejected | offer | withdrawn | closed
   interviewing -> offer | rejected | withdrawn | closed
   skipped / closed -> shortlisted (reopen)
 
 Safety gates:
   * duplicates detected by cleaned URL and by company+title+location;
-  * 'approve' needs ready_for_review + verified link + fact-checked documents + your own words;
+  * 'approve' needs awaiting_approval + verified link + fact-checked documents + your own words;
   * 'submitted' only after 'approved', and only once per job.
 
 Commands
@@ -45,8 +46,10 @@ TRANSITIONS = {
     "discovered": {"shortlisted", "skipped", "closed"},
     "shortlisted": {"drafted", "skipped", "closed"},
     "drafted": {"ready_for_review", "skipped", "closed"},
-    "ready_for_review": {"approved", "drafted", "skipped", "closed"},
-    "approved": {"submitted", "ready_for_review", "withdrawn", "closed"},
+    "ready_for_review": {"awaiting_approval", "drafted", "skipped", "closed"},
+    # application filled in and stopped before the final Submit button
+    "awaiting_approval": {"approved", "drafted", "ready_for_review", "skipped", "closed"},
+    "approved": {"submitted", "awaiting_approval", "withdrawn", "closed"},
     "submitted": {"interviewing", "rejected", "offer", "withdrawn", "closed"},
     "interviewing": {"offer", "rejected", "withdrawn", "closed"},
     "offer": {"withdrawn", "closed"},
@@ -292,8 +295,9 @@ def main(argv=None) -> None:
         elif a.cmd == "approve":
             job = get_job(con, a.id)
             problems = []
-            if job["status"] != "ready_for_review":
-                problems.append(f"status is '{job['status']}', must be 'ready_for_review'")
+            if job["status"] != "awaiting_approval":
+                problems.append(f"status is '{job['status']}', must be 'awaiting_approval' "
+                                "(application completed and stopped before Submit)")
             if not job["link_verified"]:
                 problems.append("apply link not verified")
             if not job["claims_verified"]:
@@ -304,7 +308,7 @@ def main(argv=None) -> None:
                 raise SystemExit(f"job {a.id} cannot be approved: " + "; ".join(problems))
             con.execute("UPDATE jobs SET status='approved', approval_statement=?, approved_at=?, updated_at=? WHERE id=?",
                         (a.user_statement, now(), now(), a.id))
-            log_event(con, a.id, "ready_for_review", "approved", f"user: {a.user_statement}")
+            log_event(con, a.id, "awaiting_approval", "approved", f"user: {a.user_statement}")
             print(f"job {a.id}: approved")
         elif a.cmd == "applied-myself":
             # She applied herself (her own documents and submission). This records the fact so the
@@ -312,7 +316,7 @@ def main(argv=None) -> None:
             job = get_job(con, a.id)
             if job["submitted_at"]:
                 raise SystemExit(f"job {a.id} was already submitted on {job['submitted_at']}")
-            if job["status"] not in ("discovered", "shortlisted", "drafted", "ready_for_review",
+            if job["status"] not in ("discovered", "shortlisted", "drafted", "ready_for_review", "awaiting_approval",
                                      "skipped", "closed"):
                 raise SystemExit(f"job {a.id}: status '{job['status']}' can't be marked applied")
             con.execute("UPDATE jobs SET status='submitted', submitted_at=?, updated_at=? WHERE id=?",
@@ -339,7 +343,7 @@ def main(argv=None) -> None:
             upcoming = [row_dict(r) for r in con.execute(
                 """SELECT id, title, company, deadline, status FROM jobs
                    WHERE deadline IS NOT NULL AND deadline >= date('now')
-                   AND status IN ('shortlisted','drafted','ready_for_review','approved')
+                   AND status IN ('shortlisted','drafted','ready_for_review','awaiting_approval','approved')
                    ORDER BY deadline LIMIT 10""")]
             last = con.execute("SELECT at, found, new FROM searches ORDER BY id DESC LIMIT 1").fetchone()
             print(json.dumps({"by_status": by_status, "by_track": by_track, "upcoming_deadlines": upcoming,
