@@ -18,7 +18,7 @@ Rippling, Multiplier) that covers Kenya. A time-zone overlap East Africa Time ca
 | Kind | Sources |
 |---|---|
 | ATS boards (search with `site:`) | boards.greenhouse.io, jobs.lever.co, jobs.ashbyhq.com, apply.workable.com, jobs.smartrecruiters.com, teamtailor, recruitee, breezy.hr |
-| Remote job boards | We Work Remotely, Remotive, Remote OK, Working Nomads, Himalayas, Dynamite Jobs, Jobgether (location: worldwide), Pangian, JustRemote, Remote.co, Wellfound (remote filter) |
+| Remote job boards | We Work Remotely, Remotive, Remote OK, Working Nomads, Himalayas, Dynamite Jobs, Jobgether (location: worldwide), RemoWork (remowork.life; Kenya pages, e.g. /remote-jobs-in/kenya/...), Pangian, JustRemote, Remote.co, Wellfound (remote filter) |
 | Remote accounting / finance | Remote finance roles at Deel, Remote.com, Oyster, Toptal Finance, Paro (check eligibility), Pilot.com, Bench (check), offshore accounting firms hiring in Africa |
 | Remote data | Andela, Turing, Arc.dev, Toptal, Outlier / data-annotation work (contract), Kaggle jobs, DataJobs |
 | Africa-focused remote | Africa-based startups (M-KOPA, Wave, Flutterwave, Paystack, Chipper Cash, Moniepoint, Kuda, Sun King, d.light, Twiga), Shortlist (shortlist.net) |
@@ -78,8 +78,8 @@ Search every region; keep remote, hybrid, on-site and relocation clearly apart.
 |---|---|
 | Freelance marketplaces | Upwork, Contra, Freelancer, Fiverr (client briefs posted in the window; record rate/budget) |
 | Vetted talent networks | Toptal, Braintrust, Arc.dev, Turing, Andela, Mercor, micro1 |
-| AI-training / data work for finance & data experts | Outlier, DataAnnotation, Scale/Remotasks, Appen, TELUS Digital AI, Mercor, micro1 |
-| Part-time / contract roles | Himalayas, Remote OK, We Work Remotely, Working Nomads, Dynamite Jobs, myremota, Remote4Africa |
+| AI-training / data work for finance & data experts | Outlier, DataAnnotation, Scale/Remotasks, Appen, TELUS Digital AI, Mercor, micro1. **RemoWork** (remowork.life/remote-jobs-in/kenya/ai-expert-accounting, .../ai-expert-finance, .../business-and-finance) lists these with posting date, rate and 'Open to' countries. Use its date only if there is no 'Reposted' note (then use the original date), and apply on the employer's own site that its apply link opens. |
+| Part-time / contract roles | Himalayas, Remote OK, We Work Remotely, Working Nomads, Dynamite Jobs, myremota, Remote4Africa, RemoWork (remowork.life) |
 Record: pay type, rate and currency, hours per week, how and how often payment is made, contract
 length. **Reject:** any fee to join, train, be tested or "unlock" tasks; pay only in crypto or gift
 cards; chat-only (WhatsApp/Telegram) recruiters; tasks that move money or goods.
