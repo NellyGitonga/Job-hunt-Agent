@@ -172,8 +172,10 @@ def score_job(job: dict, profile: dict | None = None, config: dict | None = None
     if any(not f.startswith("location") for f in filters):
         band = "filtered"
     else:
+        # strong 85-100 · good 70-84 · stretch 50-69 · low <50 (do not prioritize)
         band = "strong" if total >= th["strong_match_score"] else \
-            "shortlist" if total >= th["shortlist_min_score"] else "low"
+            "good" if total >= th["good_match_score"] else \
+            "stretch" if total >= th["stretch_min_score"] else "low"
     return {"score": total, "band": band, "components": comps, "filters": filters, **detail,
             "evidence": job.get("evidence", {})}
 

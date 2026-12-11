@@ -60,6 +60,14 @@ class TestScore(unittest.TestCase):
         job["kcse_requirement"] = "C+"
         self.assertEqual(score.score_job(job, PROFILE)["band"], "strong")
 
+    def test_bands_85_70_50(self):
+        def band(x):
+            job = {"track": "data", "location_tier": "nairobi",
+                   "components": {"technical_skills": x, "experience": x, "projects": x, "education": x,
+                                  "qualifications": x, "location_eligibility": x}}
+            return score.score_job(job, PROFILE)["band"]
+        self.assertEqual([band(90), band(75), band(55), band(40)], ["strong", "good", "stretch", "low"])
+
     def test_ineligible_cap(self):
         job = {"track": "data", "location_tier": "ineligible",
                "components": {"technical_skills": 100, "experience": 100, "projects": 100, "education": 100}}
@@ -127,17 +135,44 @@ class TestExcelExport(unittest.TestCase):
         out = Path(TMP) / "export" / "tracker.xlsx"
         export_excel.main(["--out", str(out)])
         wb = load_workbook(out)
-        ws = wb["Jobs"]
+        self.assertEqual(wb.sheetnames, ["Summary"] + list(export_excel.SHEETS.values()))
+        ws = wb["Data Analytics and BI"]
         head = [c.value for c in ws[1]]
-        self.assertIn("My notes", head)
-        ws.cell(row=2, column=head.index("My notes") + 1, value="call recruiter")
+        for col in ("Posted", "Last verified", "Sponsorship", "Salary / rate", "Match score", "My notes"):
+            self.assertIn(col, head)
+        row = next(r for r in range(2, ws.max_row + 1) if ws.cell(row=r, column=2).value == "Excel Test Analyst")
+        ws.cell(row=row, column=head.index("My notes") + 1, value="call recruiter")
         wb.save(out)
         export_excel.main(["--out", str(out)])
         wb = load_workbook(out, read_only=True)
-        notes = [r[head.index("My notes")] for r in wb["Jobs"].iter_rows(min_row=2, values_only=True)]
+        notes = [r[head.index("My notes")] for r in wb["Data Analytics and BI"].iter_rows(min_row=2, values_only=True)]
         wb.close()
         self.assertIn("call recruiter", notes)
         self.assertFalse((out.parent / "tracker (new).xlsx").exists())
+
+
+class TestMaintenance(unittest.TestCase):
+    def test_closes_old_and_expired_keeps_applied(self):
+        import maintain
+        from datetime import date
+        con = tracker.connect()
+        old, _ = tracker.add_job(con, {"track": "accounting", "title": "Old Clerk", "company": "Aged Co",
+                                       "posted": "2026-11-01"})
+        exp, _ = tracker.add_job(con, {"track": "accounting", "title": "Late Clerk", "company": "Past Co",
+                                       "posted": "2026-12-05", "deadline": "2026-12-08"})
+        fresh, _ = tracker.add_job(con, {"track": "data", "title": "New Analyst", "company": "Fresh Co",
+                                         "posted": "2026-12-08", "deadline": "2026-12-30"})
+        applied, _ = tracker.add_job(con, {"track": "data", "title": "Applied Analyst", "company": "Kept Co",
+                                           "posted": "2026-10-01"})
+        con.commit()
+        tracker.main(["applied-myself", str(applied), "--user-statement", "I applied on their site"])
+        con = tracker.connect()
+        maintain.maintain(con, date(2026, 12, 11), 21, recheck=False, dry=False)
+        status = {r["id"]: r["status"] for r in con.execute("SELECT id, status FROM jobs")}
+        self.assertEqual(status[old], "closed")
+        self.assertEqual(status[exp], "closed")
+        self.assertEqual(status[fresh], "discovered")
+        self.assertEqual(status[applied], "submitted")
 
 
 class TestProfileAndRender(unittest.TestCase):

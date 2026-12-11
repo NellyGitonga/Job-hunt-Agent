@@ -1,8 +1,8 @@
 # Scoring rubric (each part 0–100)
 
 Score = 0.30·technical + 0.25·experience + 0.20·qualifications + 0.10·projects + 0.10·education
-      + 0.05·location. `score.py` does the maths. Bands: **strong** ≥ 75, **shortlist** ≥ 60,
-**low** < 60, **filtered** = breaks a hard rule (KCSE B+ and above, too many years).
+      + 0.05·location. `score.py` does the maths. Bands: **strong** 85–100, **good** 70–84, **stretch** 50–69,
+**low** < 50 (do not prioritize), **filtered** = breaks a hard rule (KCSE B+ and above, too many years).
 
 Judge only against the profile for the job's track. Never give credit for something the profile lacks.
 

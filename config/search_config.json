@@ -8,31 +8,46 @@
     "work_modes": [
       "remote",
       "hybrid",
-      "onsite (Nairobi only)"
+      "onsite (anywhere in Kenya)"
     ],
     "available_immediately": true,
     "needs_sponsorship_outside_kenya": true,
     "expected_salary_kes_monthly_gross": null,
-    "search_scope": "worldwide - remote first; hybrid/onsite abroad only with visa sponsorship"
+    "search_scope": "Kenya (all towns) + international remote open to Kenya + abroad with visa sponsorship",
+    "kenya_locations": [
+      "Nairobi",
+      "Kiambu",
+      "Mombasa",
+      "Kisumu",
+      "Nakuru",
+      "other towns in Kenya"
+    ]
   },
   "tracks": {
     "accounting": {
       "cv_profile": "accounting",
       "role_titles": [
-        "Accountant",
-        "Assistant Accountant",
         "Accounts Assistant",
+        "Accounts Officer",
+        "Accountant",
+        "Junior Accountant",
+        "Assistant Accountant",
         "Finance Officer",
-        "Financial Accountant",
-        "Management Accountant",
-        "Accounts Payable Accountant",
-        "Accounts Receivable Accountant",
+        "Accounts Payable Officer",
+        "Accounts Receivable Officer",
+        "Accounts Coordinator",
+        "Financial Reporting Assistant",
+        "Reconciliation Officer",
         "Credit Controller",
-        "Audit Associate",
-        "Internal Auditor",
-        "Tax Accountant",
+        "Treasury Assistant",
+        "Financial Analyst",
+        "Assistant Financial Analyst",
+        "Commercial Finance Analyst",
+        "Cost Accountant",
+        "Management Accountant",
         "Finance Associate",
-        "Reconciliations Officer"
+        "Tax Accountant",
+        "Audit Associate"
       ]
     },
     "data": {
@@ -41,23 +56,55 @@
         "Data Analyst",
         "Junior Data Analyst",
         "Business Intelligence Analyst",
-        "Reporting Analyst",
-        "Power BI Developer",
+        "Business Analyst",
         "Financial Data Analyst",
-        "Finance Data Analyst",
+        "Data Reporting Analyst",
+        "Reporting Analyst",
+        "MIS Analyst",
+        "Power BI Developer",
+        "BI Developer",
         "FP&A Analyst",
-        "Financial Analyst",
-        "Insights Analyst",
-        "Data Associate",
-        "MIS Analyst"
-      ]
+        "Analytics Associate",
+        "Analytics Consultant",
+        "Data and Reporting Analyst",
+        "Decision Support Analyst",
+        "Insights Analyst"
+      ],
+      "levels": [
+        "entry",
+        "intermediate"
+      ],
+      "specialized_titles": [
+        "Operations Analyst",
+        "Commercial Analyst",
+        "SQL Analyst",
+        "Data Quality Analyst",
+        "Data Management Analyst",
+        "Research Analyst",
+        "Performance Analyst",
+        "Revenue Analyst",
+        "Pricing Analyst",
+        "Risk Analyst",
+        "Fraud Analyst",
+        "Product Analyst",
+        "Marketing Analyst",
+        "Supply Chain Analyst",
+        "Data Operations Analyst",
+        "Revenue Assurance Analyst",
+        "Credit Analyst",
+        "Payments / Reconciliation Analyst",
+        "Junior Data Engineer (SQL/Python-heavy)",
+        "Data Annotation / AI Data Quality (finance or data)"
+      ],
+      "rule": "Judge on duties and requirements, not on title. Any role whose core work is analysing, reporting, cleaning or modelling data (or financial data) qualifies if her CV realistically fits."
     }
   },
   "seniority_filter": [
     "entry",
     "junior",
     "associate",
-    "mid"
+    "mid",
+    "intermediate"
   ],
   "location_tiers": [
     {
@@ -110,8 +157,9 @@
     "location_eligibility": 0.05
   },
   "thresholds": {
-    "shortlist_min_score": 60,
-    "strong_match_score": 75,
+    "strong_match_score": 85,
+    "good_match_score": 70,
+    "stretch_min_score": 50,
     "max_jobs_per_search": 25
   },
   "hard_filters": {
@@ -134,5 +182,114 @@
     "hybrid_abroad_sponsored",
     "onsite_abroad_sponsored",
     "kenya_other"
-  ]
+  ],
+  "recency": {
+    "max_posting_age_days": 21,
+    "retain_days": 21,
+    "rule": "Only vacancies first published in the last 21 days. Undated or unverifiable -> UNVERIFIED, listed separately. maintain.py closes older/expired ones (never ones she applied to)."
+  },
+  "exclusions": [
+    "accounting/finance internships",
+    "industrial attachments",
+    "unpaid graduate placements",
+    "remote jobs that exclude applicants living in Kenya",
+    "expired or closed vacancies"
+  ],
+  "categories": {
+    "accounting": "Accounting and Finance",
+    "data_bi": "Data Analytics and Business Intelligence",
+    "specialized_data": "Specialized Data and Analytics Roles",
+    "intl_remote": "International Remote Jobs",
+    "visa_relocation": "Visa-Sponsored and Relocation Opportunities",
+    "hourly_contract": "Hourly-Paid, Freelance and Contract Opportunities"
+  },
+  "visa_sponsorship": {
+    "priority_countries": [
+      "United Kingdom",
+      "Ireland",
+      "Canada",
+      "Australia",
+      "New Zealand",
+      "Germany",
+      "Netherlands",
+      "UAE",
+      "Saudi Arabia",
+      "Qatar",
+      "Singapore",
+      "Malaysia",
+      "South Africa",
+      "Rwanda",
+      "other countries with skilled-worker routes"
+    ],
+    "status_values": {
+      "confirmed": "posting explicitly offers sponsorship / work permit / relocation visa",
+      "possible": "employer is a licensed/recognised sponsor or sponsorship is hinted, but not stated for this role",
+      "none": "no sponsorship, or existing work authorisation required"
+    }
+  },
+  "legacy_category_map": {
+    "A": "accounting",
+    "B": "data_bi",
+    "C": "data_bi",
+    "D": "visa_relocation",
+    "E": "intl_remote"
+  },
+  "work_arrangements": [
+    "remote",
+    "hybrid",
+    "on-site",
+    "relocation"
+  ],
+  "engagement_types": [
+    "full-time",
+    "part-time",
+    "fixed-term contract",
+    "freelance",
+    "hourly",
+    "project-based"
+  ],
+  "hourly_freelance": {
+    "include": [
+      "hourly data analyst",
+      "freelance data analysis",
+      "Excel / Power BI dashboard development",
+      "SQL and reporting contracts",
+      "financial data analysis",
+      "remote research and data processing",
+      "data annotation / data quality",
+      "BI consulting",
+      "short-term analytics projects",
+      "AI-training work for finance/accounting/data experts"
+    ],
+    "record": [
+      "pay_type (salary|hourly|per-task|fixed-project)",
+      "rate",
+      "currency",
+      "hours (per week or schedule)",
+      "payment_arrangement (weekly/monthly, platform, method)",
+      "contract length"
+    ],
+    "reject": [
+      "any fee to join, train or be tested",
+      "pay in crypto/gift cards only",
+      "tasks that move money or goods",
+      "chat-only (WhatsApp/Telegram) recruiters"
+    ]
+  },
+  "international": {
+    "regions": [
+      "Europe",
+      "North America",
+      "Africa",
+      "Asia",
+      "Middle East",
+      "Oceania"
+    ],
+    "prioritize": [
+      "employers that accept international applicants",
+      "confirmed visa sponsorship or relocation help",
+      "remote employers hiring in Kenya/Africa (incl. via Employer of Record)",
+      "international contractor arrangements"
+    ]
+  }
 }

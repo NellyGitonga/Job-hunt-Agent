@@ -225,6 +225,8 @@ def main(argv=None) -> None:
     p = sub.add_parser("approve"); p.add_argument("id", type=int)
     p.add_argument("--user-statement", required=True)
     p = sub.add_parser("mark-submitted"); p.add_argument("id", type=int); p.add_argument("--note")
+    p = sub.add_parser("applied-myself", help="she applied on her own, outside the agent")
+    p.add_argument("id", type=int); p.add_argument("--user-statement", required=True)
     p = sub.add_parser("log-search"); p.add_argument("--queries", default="")
     p.add_argument("--found", type=int, default=0); p.add_argument("--new", type=int, default=0)
     sub.add_parser("stats")
@@ -304,6 +306,19 @@ def main(argv=None) -> None:
                         (a.user_statement, now(), now(), a.id))
             log_event(con, a.id, "ready_for_review", "approved", f"user: {a.user_statement}")
             print(f"job {a.id}: approved")
+        elif a.cmd == "applied-myself":
+            # She applied herself (her own documents and submission). This records the fact so the
+            # job is kept and tracked; it does not touch the agent's approval gate.
+            job = get_job(con, a.id)
+            if job["submitted_at"]:
+                raise SystemExit(f"job {a.id} was already submitted on {job['submitted_at']}")
+            if job["status"] not in ("discovered", "shortlisted", "drafted", "ready_for_review",
+                                     "skipped", "closed"):
+                raise SystemExit(f"job {a.id}: status '{job['status']}' can't be marked applied")
+            con.execute("UPDATE jobs SET status='submitted', submitted_at=?, updated_at=? WHERE id=?",
+                        (now(), now(), a.id))
+            log_event(con, a.id, job["status"], "submitted", f"applied by her, outside the agent: {a.user_statement}")
+            print(f"job {a.id}: recorded as applied (by you)")
         elif a.cmd == "mark-submitted":
             job = get_job(con, a.id)
             if job["submitted_at"]:

@@ -1,6 +1,6 @@
 ---
 name: job_hunt
-description: Nelly's personal job-search agent. Finds accounting/finance and data roles worldwide (remote first, Nairobi hybrid/onsite, and hybrid or onsite abroad only with visa sponsorship), scores them against the matching verified CV, writes truthful ATS-friendly CVs and cover letters, prepares applications in Chrome without submitting, and tracks everything in SQLite.
+description: Nelly's personal job-search agent. Finds accounting/finance and data roles of every kind (incl. specialized analyst titles and hourly/freelance work) published in the last 21 days, in Kenya, remote worldwide and abroad with visa sponsorship, scores them against the matching verified CV, writes truthful ATS-friendly CVs and cover letters, prepares applications in Chrome without submitting, and tracks everything in SQLite and Excel.
 disable-model-invocation: true
 argument-hint: "[setup | search [accounting|data] | rank | tailor <id> | prepare <id> | status]"
 ---
@@ -21,8 +21,11 @@ A Kenya-based candidate with an accounting/finance background who is moving into
 that track's profile only. Finance-data hybrids (FP&A, Financial Analyst, Finance Data Analyst)
 go to the track whose CV fits the posting better; say which one you picked.
 
-She is available immediately, works on-site/hybrid in Nairobi, and searches **worldwide with
-remote roles first**. Roles outside Kenya that are not remote need explicit visa sponsorship.
+She is available immediately and works on-site, hybrid or remote anywhere in Kenya (Nairobi,
+Kiambu, Mombasa, Kisumu, Nakuru...). Abroad she wants international remote roles open to Kenya
+residents, and relocation roles only with visa sponsorship. Data track: consider **both entry-level
+and intermediate** roles, judged on actual requirements, not on title. Prefer roles where finance +
+data together are an advantage.
 
 ## Modes (`$ARGUMENTS`)
 No argument → run **status** and suggest the next step.
@@ -61,37 +64,73 @@ No argument → run **status** and suggest the next step.
    only if the user names the specific repos.
 
 ### 2. search [accounting|data] — find jobs
-1. Read `references/search_sources.md`. Search both tracks unless one is named.
-2. Build queries in this order of priority (`search_priority` in config):
-   1. **Remote, open to Kenya/Africa/worldwide.** Examples:
-      `"remote" "data analyst" (worldwide OR anywhere OR Africa OR EMEA)`,
-      `site:jobs.lever.co "accountant" remote worldwide`,
-      `site:boards.greenhouse.io "financial analyst" remote EMEA`,
-      `site:jobs.ashbyhq.com "data analyst" remote Africa`,
-      `"remote accountant" "Kenya"`, `"Deel" OR "Employer of Record" accountant remote Africa`.
-   2. Remote with time-zone overlap East Africa Time can meet (GMT to GMT+4, CET/EET hours).
-   3. **Nairobi hybrid/onsite**: `"accountant" jobs Nairobi`, `"data analyst" Nairobi hybrid`.
-   4. **Hybrid abroad with visa sponsorship**, then onsite abroad with sponsorship:
-      `"financial analyst" hybrid "visa sponsorship"`, `"data analyst" "relocation" "visa sponsorship" Dubai`.
-3. Use WebSearch (standard; extended if results are thin) and WebFetch. Never scrape LinkedIn
-   or Glassdoor; use search results that link to the original posting, or read a page the user
-   has open in Chrome.
-4. For each posting:
-   1. Open the posting itself. Extract: title, company, location, work mode, track, required
-      skills/software, required qualifications (CPA, ACCA...), years required, KCSE or degree
-      requirement, salary, deadline, posted date, apply URL, time-zone requirement.
-   2. Set `location_tier` from the posting's **exact wording** (see config). "Remote" alone, or
-      "remote (US only)" → `unclear` / `ineligible`. Sponsorship must be stated explicitly.
-   3. Skip and don't record: scams, closed jobs, past deadline, excluded keywords, roles needing
-      more than `hard_filters.skip_if_years_required_over` years, and roles requiring KCSE
-      B+ or above.
-   4. `tracker.py check --url URL --company C --title T --location L`. Skip duplicates.
-   5. Write the job JSON (include `"track"`) to `$DATA/inbox/<company>-<title>.json`, then
-      `tracker.py add <file>`.
-   6. Confirm the apply link works and is on the employer's site or a known ATS, then
-      `tracker.py verify-link ID --ok|--failed --note "..."`.
-5. Stop at `max_jobs_per_search` new jobs. `tracker.py log-search --queries "..." --found N --new N`.
-6. Continue with **rank**, then `export_excel.py` to refresh the Excel tracker.
+**Window: only vacancies first published in the last `recency.max_posting_age_days` (21) days,
+counted from today's date.** Never pad results with older jobs; if a category has nothing in the
+window, say so.
+
+0. **Tracker housekeeping first:** `python3 $SKILL/scripts/maintain.py --recheck-links`. It closes
+   active jobs first published over 21 days ago, past their deadline, or whose posting is gone, and
+   refreshes 'last verified'. Jobs she applied to are never touched. Then review what is already
+   tracked (`tracker.py list --status shortlisted`) so nothing is re-added or shown twice.
+1. Read `references/search_sources.md`. Search both tracks and all six categories (`config.categories`):
+   - `accounting`: accounting & finance roles (Kenya any town, or abroad/remote) for ~0–3 yrs.
+   - `data_bi`: data analyst / BI / business analyst / reporting / FP&A / Power BI roles, entry and
+     intermediate.
+   - `specialized_data`: data-heavy roles with other titles (operations, commercial, revenue, pricing,
+     risk, fraud, credit, product, marketing, supply-chain, data-quality, data-operations, research,
+     SQL analyst, junior data engineer...). See `tracks.data.specialized_titles`. **Judge every role on
+     its duties and requirements, never on its title.**
+   - `intl_remote`: remote roles abroad that accept people living in Kenya/Africa (incl. Employer of
+     Record and international contractor arrangements).
+   - `visa_relocation`: on-site/hybrid roles abroad with visa sponsorship or relocation help, in any
+     region (Europe, North America, Africa, Asia, Middle East, Oceania).
+   - `hourly_contract`: hourly, freelance, part-time, project and contract work (data analysis, Excel /
+     Power BI dashboards, SQL/reporting contracts, financial data analysis, research and data
+     processing, data annotation / data quality, BI consulting, AI-training work for finance/data
+     experts). Record `pay_type`, `rate`, `currency`, `hours`, `payment_arrangement`.
+   Always record `work_arrangement` (remote | hybrid | on-site | relocation) and `engagement`
+   (full-time | part-time | fixed-term contract | freelance | hourly | project-based).
+2. Build queries for each category. Add recency words ("posted this week", the current month) and
+   use date-filtered views where the site has them. Examples: `"junior accountant" Nairobi`,
+   `"accounts officer" Mombasa`, `"data analyst" Kenya hybrid`, `site:jobs.lever.co "data analyst" remote Africa`,
+   `"financial analyst" "visa sponsorship" UK`, `"data analyst" "skilled worker visa" sponsorship`,
+   `"accountant" "LMIA" OR "work permit" Canada`, `"BI analyst" "relocation" Netherlands "visa"`.
+3. Use WebSearch (standard; extended if results are thin) and WebFetch. LinkedIn, Indeed and
+   Glassdoor: only **public job pages found through web search**, opened one at a time, with no login,
+   no bulk scraping and no automated crawling of their search pages. Prefer the employer's own posting
+   or ATS page wherever it exists.
+4. For each posting, open the posting itself and extract everything below. If the original
+   publication date can't be confirmed, set `posted_verified: false`: the job is **UNVERIFIED** and
+   must be listed separately, never mixed with confirmed-recent ones. A "date updated" is not a
+   publication date.
+   Job JSON fields: `title, company, track, category (one of config.categories), location (country +
+   city), location_tier, work_mode, work_arrangement, engagement, posted (YYYY-MM-DD),
+   posted_verified, deadline, salary (or pay_type/rate/currency/hours/payment_arrangement),
+   years_required, qualifications, responsibilities (3-5 bullets), required_skills, apply_url,
+   source`. For `visa_relocation` also
+   `sponsorship_status` (confirmed | possible | none, from the config definitions), `relocation`,
+   `work_authorization_required`, `visa_pathway`, and `salary_vs_visa_threshold` (check the
+   official government page for the current figure; write "not checked" rather than guess).
+   `intl_remote` / `hourly_contract`: quote the eligibility wording that shows Kenya residents are
+   accepted. Track: whichever CV fits the duties better (`accounting` or `data`).
+5. **Skip and don't record:** anything published more than 21 days ago, closed or past deadline,
+   scams, accounting/finance internships, industrial attachments, unpaid graduate placements,
+   remote jobs that exclude Kenya residents, abroad jobs with sponsorship `none`, excluded keywords,
+   roles needing more than `hard_filters.skip_if_years_required_over` years, and roles requiring
+   KCSE B+ or above. Data internships are allowed but rank below paid roles.
+   **Required qualification above her level:** if a posting *requires* a professional level the
+   track profile doesn't have (e.g. CPA Part II / Intermediate, completed CPA(K), ACCA, CA), record it
+   only as `skipped` with that reason. Never shortlist it. "Preferred" or "added advantage" is not a requirement.
+6. Never call an international company a sponsor just because it is international: `confirmed`
+   needs the posting's own words; `possible` needs evidence (e.g. listed on the UK Register of
+   Licensed Sponsors or IND recognised-sponsor list); otherwise `none`.
+7. `tracker.py check --url URL --company C --title T --location L`. Skip duplicates (and jobs
+   already shown before).
+8. Write the job JSON to `$DATA/inbox/<company>-<title>.json`, then `tracker.py add <file>`.
+9. Confirm the apply link works and is on the employer's site, a known ATS or a public job page,
+   then `tracker.py verify-link ID --ok|--failed --note "..."`. Never invent a link.
+10. Stop at `max_jobs_per_search` new jobs. `tracker.py log-search --queries "..." --found N --new N`.
+11. Continue with **rank**, then `export_excel.py` to refresh the Excel tracker.
 
 ### 3. rank — score jobs
 1. For each unscored job, read `references/scoring_rubric.md` and write a scoring JSON with
@@ -99,10 +138,21 @@ No argument → run **status** and suggest the next step.
    `years_required`, and 0–100 `components` for experience, projects and education, each with one
    line of `evidence`.
 2. `python3 $SKILL/scripts/score.py <score.json> > <result.json>`, then `tracker.py set-score ID <result.json>`.
-3. Band `strong` or `shortlist` and link verified → `tracker.py set-status ID shortlisted`.
+3. Bands: **strong** 85–100 · **good** 70–84 · **stretch** 50–69 · **low** under 50 (do not
+   prioritize) · **filtered** (breaks a hard rule). Don't inflate scores; explain gaps.
+   Band strong/good/stretch and link verified → `tracker.py set-status ID shortlisted`.
    Otherwise → `skipped` with a note (band `filtered` → note the reason).
-4. Show one table per track, sorted by score: ID · score · title · company · location / tier ·
-   matched skills · gaps · deadline · link. Put remote roles first and mark sponsorship roles.
+4. Report by the **six categories** (each job in one category only; mention its other attributes), each
+   ranked strongest first. The Excel workbook (`export_excel.py`) has one sheet per category and shows
+   only open vacancies plus jobs she applied to. If she says she applied on her own:
+   `tracker.py applied-myself ID --user-statement "<her words>"`. For every job: title, employer, country/city, work mode, original
+   publication date + days since, deadline, salary, years required, qualifications, main
+   responsibilities, required skills, sponsorship + relocation (D), apply link, source, match % and
+   band, and one line on why she should consider it. List UNVERIFIED-date jobs in their own section.
+   Say plainly which categories had nothing in the 14-day window.
+5. For the strongest jobs (strong/good), add an application strategy: why it's worth it, gaps,
+   skills to emphasise, ATS keywords from the posting, which CV (accounting or data), and which
+   portfolio project helps. Point out roles where finance + data together is an edge.
 
 ### 4. tailor <id> — tailored CV + cover letter
 1. `tracker.py show ID` and re-read the posting. Load that job's track profile only.
@@ -146,6 +196,7 @@ deadlines and the next best actions. Outcome updates: `tracker.py set-status ID 
 3. Every document shown passed `verify_claims.py`.
 4. Nothing reached `approved` without her statement, or `submitted` without `approved`.
 5. After editing this skill: `python3 -m unittest discover -s $SKILL/tests -v`.
-6. If the tracker changed (search, rank, any status change): `python3 $SKILL/scripts/export_excel.py`
+6. If the tracker changed (search, rank, any status change): `python3 $SKILL/scripts/maintain.py`, then
+   `python3 $SKILL/scripts/export_excel.py`
    to refresh the Excel copy at `excel_export_path` (config). If it says the file is open in Excel,
    tell her an update was saved as "... (new).xlsx".
